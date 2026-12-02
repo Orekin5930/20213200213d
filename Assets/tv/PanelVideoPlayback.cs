@@ -5,15 +5,21 @@ using UnityEngine.Video;
 [RequireComponent(typeof(RectTransform), typeof(VideoPlayer))]
 public sealed class PanelVideoPlayback : MonoBehaviour
 {
+    private const string DefaultVideoFileName = "Animation.webm";
+    private const float VideoTimeout = 20f;
+
     [SerializeField] private ExhibitPowerOn intro;
-    [Tooltip("MP4 filename in StreamingAssets.")]
-    [SerializeField] private string videoFileName;
+    [Tooltip("Video filename in StreamingAssets for WebGL.")]
+    [SerializeField] private string videoFileName = DefaultVideoFileName;
+    [Tooltip("Optional video filename in StreamingAssets for Editor and desktop playback.")]
+    [SerializeField] private string desktopVideoFileName;
 
     private CursorLockMode previousLock;
     private bool previousVisibility;
     private VideoPlayer player;
     private RawImage image;
     private RenderTexture videoTexture;
+    private bool playbackStarted;
     private bool firstFrameReady;
     private bool failed;
     private float loadDeadline;
@@ -31,12 +37,15 @@ public sealed class PanelVideoPlayback : MonoBehaviour
         player.waitForFirstFrame = true;
         player.skipOnDrop = false;
         player.source = VideoSource.Url;
-        player.url = Application.streamingAssetsPath + "/" + videoFileName;
+        string fileName = string.IsNullOrWhiteSpace(videoFileName) ? DefaultVideoFileName : videoFileName.Trim();
 #if UNITY_WEBGL && !UNITY_EDITOR
         player.audioOutputMode = VideoAudioOutputMode.None;
 #else
+        if (!string.IsNullOrWhiteSpace(desktopVideoFileName))
+            fileName = desktopVideoFileName.Trim();
         player.audioOutputMode = VideoAudioOutputMode.Direct;
 #endif
+        player.url = Application.streamingAssetsPath + "/" + fileName;
         player.renderMode = VideoRenderMode.RenderTexture;
         player.aspectRatio = VideoAspectRatio.FitInside;
         player.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
@@ -58,7 +67,7 @@ public sealed class PanelVideoPlayback : MonoBehaviour
         if (intro != null)
             intro.HoldOverlay = true;
 
-        loadDeadline = Time.realtimeSinceStartup + 10f;
+        loadDeadline = Time.realtimeSinceStartup + VideoTimeout;
         player.Prepare();
     }
 
@@ -66,6 +75,12 @@ public sealed class PanelVideoPlayback : MonoBehaviour
     {
         if (!isActiveAndEnabled || failed)
             return;
+
+        if (source.width == 0 || source.height == 0)
+        {
+            OnVideoError(source, "The prepared video has no frame dimensions.");
+            return;
+        }
 
         if (videoTexture == null)
         {
@@ -83,17 +98,13 @@ public sealed class PanelVideoPlayback : MonoBehaviour
 
         source.targetTexture = videoTexture;
         image.texture = videoTexture;
-        SetAudioMuted(true);
-        source.sendFrameReadyEvents = true;
-        source.Play();
     }
 
     private void OnFrameReady(VideoPlayer source, long frame)
     {
-        if (!isActiveAndEnabled || failed)
+        if (!isActiveAndEnabled || failed || !playbackStarted)
             return;
 
-        source.Pause();
         source.sendFrameReadyEvents = false;
         firstFrameReady = true;
     }
@@ -103,48 +114,48 @@ public sealed class PanelVideoPlayback : MonoBehaviour
         if (player == null || image.enabled)
             return;
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-        // Some browsers advance playback before Unity reports a frame-ready event.
-        if (!firstFrameReady && !failed && videoTexture != null && player.isPlaying && player.time > 0)
-            OnFrameReady(player, player.frame);
-#endif
-        if (!failed && !firstFrameReady && Time.realtimeSinceStartup >= loadDeadline)
-            OnVideoError(player, "The video did not produce a first frame.");
+        if (!failed && !playbackStarted && player.targetTexture == null && Time.realtimeSinceStartup >= loadDeadline)
+            OnVideoError(player, "The video did not finish preparing.");
 
         if (!IntroFinished)
             return;
 
-        if (firstFrameReady && !failed)
+        if (!failed && !playbackStarted)
         {
-            image.enabled = true;
-            SetAudioMuted(false);
+            if (player.targetTexture == null)
+                return;
+
+            playbackStarted = true;
+            loadDeadline = Time.realtimeSinceStartup + VideoTimeout;
+            player.sendFrameReadyEvents = true;
             player.Play();
         }
-        else if (!failed)
+
+        if (!failed && !firstFrameReady)
         {
-            return;
+            if (player.isPlaying && (player.frame >= 0 || player.time > 0))
+                OnFrameReady(player, player.frame);
+            else if (Time.realtimeSinceStartup >= loadDeadline)
+                OnVideoError(player, "The video did not produce a first frame.");
+            else
+                return;
         }
 
+        image.enabled = firstFrameReady && !failed;
         if (intro != null && intro.HoldOverlay)
             intro.ReleaseOverlay();
     }
 
-    private void SetAudioMuted(bool muted)
-    {
-        if (player.audioOutputMode != VideoAudioOutputMode.Direct)
-            return;
-
-        for (ushort track = 0; track < player.audioTrackCount; track++)
-            player.SetDirectAudioMute(track, muted);
-    }
-
     private void OnVideoError(VideoPlayer source, string message)
     {
+        if (failed)
+            return;
+
         failed = true;
         source.sendFrameReadyEvents = false;
         source.Stop();
         image.enabled = false;
-        Debug.LogWarning("Animation panel video: " + message, this);
+        Debug.LogWarning($"Animation panel video: {message} ({source.url})", this);
     }
 
     private void OnDisable()
@@ -155,6 +166,7 @@ public sealed class PanelVideoPlayback : MonoBehaviour
             player.Stop();
             player.targetTexture = null;
             image.enabled = false;
+            playbackStarted = false;
             firstFrameReady = false;
             failed = false;
         }

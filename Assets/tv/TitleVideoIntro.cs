@@ -33,9 +33,11 @@ public sealed class TitleVideoIntro : MonoBehaviour
         }
 
         player.source = VideoSource.Url;
-        player.url = Application.streamingAssetsPath + "/come1.mp4";
 #if UNITY_WEBGL && !UNITY_EDITOR
+        player.url = Application.streamingAssetsPath + "/come1.webm";
         player.audioOutputMode = VideoAudioOutputMode.None;
+#else
+        player.url = Application.streamingAssetsPath + "/come1.mp4";
 #endif
 
         player.renderMode = VideoRenderMode.RenderTexture;
