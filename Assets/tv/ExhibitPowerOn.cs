@@ -9,10 +9,6 @@ public sealed class ExhibitPowerOn : MonoBehaviour
     private float revealAtSeconds = 0.42f;
     [SerializeField] private bool playOnPanelOpen = true;
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-    private const string WebVideoFile = "come1.mp4";
-#endif
-
     private RawImage overlay;
     private VideoPlayer player;
     private RenderTexture videoTexture;
@@ -47,17 +43,10 @@ public sealed class ExhibitPowerOn : MonoBehaviour
         if (!isActiveAndEnabled || playing)
             return;
 
-#if UNITY_WEBGL && !UNITY_EDITOR
         player.source = VideoSource.Url;
-        player.url = Application.streamingAssetsPath + "/" + WebVideoFile;
+        player.url = Application.streamingAssetsPath + "/come1.mp4";
+#if UNITY_WEBGL && !UNITY_EDITOR
         player.audioOutputMode = VideoAudioOutputMode.None;
-#else
-        if ((player.source == VideoSource.VideoClip && player.clip == null) ||
-            (player.source == VideoSource.Url && string.IsNullOrWhiteSpace(player.url)))
-        {
-            Debug.LogWarning("Exhibit transition needs a Video Clip or URL.", this);
-            return;
-        }
 #endif
 
         if (videoTexture == null)

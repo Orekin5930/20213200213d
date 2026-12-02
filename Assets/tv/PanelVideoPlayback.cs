@@ -6,7 +6,7 @@ using UnityEngine.Video;
 public sealed class PanelVideoPlayback : MonoBehaviour
 {
     [SerializeField] private ExhibitPowerOn intro;
-    [Tooltip("MP4 filename in StreamingAssets for WebGL playback.")]
+    [Tooltip("MP4 filename in StreamingAssets.")]
     [SerializeField] private string videoFileName;
 
     private CursorLockMode previousLock;
@@ -30,9 +30,9 @@ public sealed class PanelVideoPlayback : MonoBehaviour
         player.playOnAwake = false;
         player.waitForFirstFrame = true;
         player.skipOnDrop = false;
-#if UNITY_WEBGL && !UNITY_EDITOR
         player.source = VideoSource.Url;
         player.url = Application.streamingAssetsPath + "/" + videoFileName;
+#if UNITY_WEBGL && !UNITY_EDITOR
         player.audioOutputMode = VideoAudioOutputMode.None;
 #else
         player.audioOutputMode = VideoAudioOutputMode.Direct;

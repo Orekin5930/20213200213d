@@ -32,18 +32,10 @@ public sealed class TitleVideoIntro : MonoBehaviour
             return;
         }
 
-#if UNITY_WEBGL && !UNITY_EDITOR
         player.source = VideoSource.Url;
         player.url = Application.streamingAssetsPath + "/come1.mp4";
+#if UNITY_WEBGL && !UNITY_EDITOR
         player.audioOutputMode = VideoAudioOutputMode.None;
-#else
-        player.source = VideoSource.VideoClip;
-        VideoClip clip = player.clip;
-        if (clip == null || clip.width == 0 || clip.height == 0)
-        {
-            Fail("Assign a valid Video Clip on the Video Player.");
-            return;
-        }
 #endif
 
         player.renderMode = VideoRenderMode.RenderTexture;
