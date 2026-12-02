@@ -11703,7 +11703,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03696e468f0ac13428b19c4ef4000a56, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExhibitPowerOn
-  revealAtSeconds: 0
+  revealAtSeconds: 0.35
   playOnPanelOpen: 1
 --- !u!328 &935178556
 VideoPlayer:

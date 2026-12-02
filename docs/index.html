@@ -53,33 +53,12 @@
 
       var buildUrl = "Build";
       var loaderUrl = buildUrl + "/docs.loader.js";
-
-      function resolveVideoUrl(source) {
-        // These are the two video names stored in the current Unity build.
-        var url = new URL(source, document.baseURI);
-        var streamingAssets = new URL("StreamingAssets/", document.baseURI);
-        if (url.origin !== streamingAssets.origin || !url.pathname.startsWith(streamingAssets.pathname)) {
-          return source;
-        }
-
-        var file = url.pathname.slice(streamingAssets.pathname.length);
-        if (file === "come1.mp4") {
-          url.pathname = streamingAssets.pathname + "come1.webm";
-        } else if (file === "Animation" || file === "Animation.mp4") {
-          url.pathname = streamingAssets.pathname + "Animation.webm";
-        } else {
-          return source;
-        }
-        return url.href;
-      }
-
       var config = {
         arguments: [],
         dataUrl: buildUrl + "/docs.data",
-        frameworkUrl: buildUrl + "/docs.framework.js?v=webm-1",
+        frameworkUrl: buildUrl + "/docs.framework.js",
         codeUrl: buildUrl + "/docs.wasm",
         streamingAssetsUrl: "StreamingAssets",
-        resolveVideoUrl: resolveVideoUrl,
         companyName: "DefaultCompany",
         productName: "20213200213d",
         productVersion: "0.1.0",
