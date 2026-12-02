@@ -50,6 +50,7 @@ public sealed class ExhibitPowerOn : MonoBehaviour
 #if UNITY_WEBGL && !UNITY_EDITOR
         player.source = VideoSource.Url;
         player.url = Application.streamingAssetsPath + "/" + WebVideoFile;
+        player.audioOutputMode = VideoAudioOutputMode.None;
 #else
         if ((player.source == VideoSource.VideoClip && player.clip == null) ||
             (player.source == VideoSource.Url && string.IsNullOrWhiteSpace(player.url)))
@@ -84,7 +85,7 @@ public sealed class ExhibitPowerOn : MonoBehaviour
         overlay.color = Color.black;
         overlay.enabled = true;
         firstFrameVisible = false;
-        firstFrameDeadline = Time.realtimeSinceStartup + 3f;
+        firstFrameDeadline = Time.realtimeSinceStartup + 10f;
         playing = true;
         player.Play();
     }
@@ -94,7 +95,7 @@ public sealed class ExhibitPowerOn : MonoBehaviour
         if (!playing)
             return;
 
-        if (!firstFrameVisible && player.frame >= 0)
+        if (!firstFrameVisible && (player.frame >= 0 || player.time > 0))
         {
             overlay.texture = videoTexture;
             overlay.color = Color.white;

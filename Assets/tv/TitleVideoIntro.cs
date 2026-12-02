@@ -32,11 +32,40 @@ public sealed class TitleVideoIntro : MonoBehaviour
             return;
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        player.source = VideoSource.Url;
+        player.url = Application.streamingAssetsPath + "/come1.mp4";
+        player.audioOutputMode = VideoAudioOutputMode.None;
+#else
         player.source = VideoSource.VideoClip;
         VideoClip clip = player.clip;
         if (clip == null || clip.width == 0 || clip.height == 0)
         {
             Fail("Assign a valid Video Clip on the Video Player.");
+            return;
+        }
+#endif
+
+        player.renderMode = VideoRenderMode.RenderTexture;
+        player.aspectRatio = VideoAspectRatio.FitInside;
+        player.isLooping = false;
+        player.waitForFirstFrame = true;
+        player.prepareCompleted += OnPrepared;
+        player.loopPointReached += OnVideoFinished;
+        player.errorReceived += OnVideoError;
+
+        videoImage.enabled = false;
+        titleScreen.SetActive(false);
+        firstFrameDeadline = Time.realtimeSinceStartup + 10f;
+        waitingForFrame = true;
+        player.Prepare();
+    }
+
+    private void OnPrepared(VideoPlayer source)
+    {
+        if (source.width == 0 || source.height == 0)
+        {
+            Fail("The video has no valid dimensions.");
             return;
         }
 
@@ -45,10 +74,10 @@ public sealed class TitleVideoIntro : MonoBehaviour
             fitter = videoImage.gameObject.AddComponent<AspectRatioFitter>();
 
         fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-        fitter.aspectRatio = (float)clip.width / clip.height;
+        fitter.aspectRatio = (float)source.width / source.height;
         videoImage.color = Color.white;
 
-        videoTexture = new RenderTexture((int)clip.width, (int)clip.height, 0);
+        videoTexture = new RenderTexture((int)source.width, (int)source.height, 0);
         videoTexture.wrapMode = TextureWrapMode.Clamp;
         if (!videoTexture.Create())
         {
@@ -56,26 +85,14 @@ public sealed class TitleVideoIntro : MonoBehaviour
             return;
         }
 
-        player.renderMode = VideoRenderMode.RenderTexture;
-        player.targetTexture = videoTexture;
-        player.aspectRatio = VideoAspectRatio.FitInside;
-        player.isLooping = false;
-        player.waitForFirstFrame = true;
-        player.loopPointReached += OnVideoFinished;
-        player.errorReceived += OnVideoError;
-
+        source.targetTexture = videoTexture;
         videoImage.texture = videoTexture;
-        videoImage.enabled = false;
-        titleScreen.SetActive(false);
-
-        firstFrameDeadline = Time.realtimeSinceStartup + 10f;
-        waitingForFrame = true;
-        player.Play();
+        source.Play();
     }
 
     private void Update()
     {
-        if (waitingForFrame && player.frame >= 0)
+        if (waitingForFrame && videoTexture != null && (player.frame >= 0 || player.time > 0))
         {
             videoImage.enabled = true;
             waitingForFrame = false;
@@ -118,6 +135,7 @@ public sealed class TitleVideoIntro : MonoBehaviour
 
         if (player != null)
         {
+            player.prepareCompleted -= OnPrepared;
             player.loopPointReached -= OnVideoFinished;
             player.errorReceived -= OnVideoError;
             player.Stop();

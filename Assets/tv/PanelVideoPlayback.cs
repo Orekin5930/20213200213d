@@ -103,6 +103,11 @@ public sealed class PanelVideoPlayback : MonoBehaviour
         if (player == null || image.enabled)
             return;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Some browsers advance playback before Unity reports a frame-ready event.
+        if (!firstFrameReady && !failed && videoTexture != null && player.isPlaying && player.time > 0)
+            OnFrameReady(player, player.frame);
+#endif
         if (!failed && !firstFrameReady && Time.realtimeSinceStartup >= loadDeadline)
             OnVideoError(player, "The video did not produce a first frame.");
 
