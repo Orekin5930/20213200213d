@@ -10,6 +10,7 @@ public class SceneFader : MonoBehaviour
     private float alpha = 1f;           // 1 은 검은 화면, 0 은 투명
     private string nextScene;           // 넘어갈 씬. 비어 있으면 밝아지는 중
     private static SceneFader current;
+    private float? revealDuration;
     private void Awake()
     {
         current = this;
@@ -21,7 +22,10 @@ public class SceneFader : MonoBehaviour
     private void Update()
     {
         float target = (nextScene == null) ? 0f : 1f;
-        alpha = Mathf.MoveTowards(alpha, target, Time.deltaTime / duration);
+        float fadeDuration = nextScene == null ? (revealDuration ?? duration) : duration;
+        alpha = Mathf.MoveTowards(alpha, target, Time.deltaTime / fadeDuration);
+        if (alpha <= 0f)
+            revealDuration = null;
         black.color = new Color(0f, 0f, 0f, curve.Evaluate(alpha));
         if (nextScene != null && alpha >= 1f) SceneManager.LoadScene(nextScene);
     }
@@ -29,5 +33,15 @@ public class SceneFader : MonoBehaviour
     {
         if (current == null) SceneManager.LoadScene(sceneName);
         else current.nextScene = sceneName;
+    }
+
+    public static void RevealFromBlack(float seconds)
+    {
+        if (current == null || !current.isActiveAndEnabled || current.nextScene != null)
+            return;
+
+        current.alpha = 1f;
+        current.revealDuration = seconds;
+        current.black.color = Color.black;
     }
 }

@@ -22,6 +22,7 @@ public sealed class PanelVideoPlayback : MonoBehaviour
     private bool playbackStarted;
     private bool firstFrameReady;
     private bool failed;
+    private bool closing;
     private float loadDeadline;
 
     private bool IntroFinished => intro == null || !intro.IsPlaying;
@@ -73,7 +74,7 @@ public sealed class PanelVideoPlayback : MonoBehaviour
 
     private void OnPrepared(VideoPlayer source)
     {
-        if (!isActiveAndEnabled || failed)
+        if (!isActiveAndEnabled || failed || closing)
             return;
 
         if (source.width == 0 || source.height == 0)
@@ -102,7 +103,7 @@ public sealed class PanelVideoPlayback : MonoBehaviour
 
     private void OnFrameReady(VideoPlayer source, long frame)
     {
-        if (!isActiveAndEnabled || failed || !playbackStarted)
+        if (!isActiveAndEnabled || failed || closing || !playbackStarted)
             return;
 
         source.sendFrameReadyEvents = false;
@@ -111,7 +112,7 @@ public sealed class PanelVideoPlayback : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (player == null || image.enabled)
+        if (player == null || image.enabled || closing)
             return;
 
         if (!failed && !playbackStarted && player.targetTexture == null && Time.realtimeSinceStartup >= loadDeadline)
@@ -158,8 +159,16 @@ public sealed class PanelVideoPlayback : MonoBehaviour
         Debug.LogWarning($"Animation panel video: {message} ({source.url})", this);
     }
 
+    public void PauseForClose()
+    {
+        closing = true;
+        if (player != null && player.isPlaying)
+            player.Pause();
+    }
+
     private void OnDisable()
     {
+        closing = false;
         if (player != null)
         {
             player.sendFrameReadyEvents = false;
