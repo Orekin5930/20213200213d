@@ -13370,7 +13370,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25e1a043a544208498ea87c1ec92113f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FirstPersonMover
-  moveSpeed: 4
+  moveSpeed: 5
   lookSpeed: 0.1
   cam: {fileID: 330585546}
   canMove: 1
